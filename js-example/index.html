@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ModelRiver Client Demo</title>
+  
+  <!-- ModelRiver Client SDK (minified) -->
+  <script src="modelriver.min.js"></script>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+      color: #333;
+    }
+    
+    h1 {
+      color: #1a1a2e;
+      margin-bottom: 30px;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card h2 {
+      margin-top: 0;
+      font-size: 16px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    
+    button {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    button:hover {
+      background: #4338ca;
+    }
+    
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    
+    /* Workflow Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 6px;
+      border-left: 4px solid #e5e7eb;
+    }
+    
+    .step.pending {
+      border-left-color: #9ca3af;
+    }
+    
+    .step.success {
+      border-left-color: #10b981;
+      background: #ecfdf5;
+    }
+    
+    .step.error {
+      border-left-color: #ef4444;
+      background: #fef2f2;
+    }
+    
+    .step-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    
+    .step.pending .step-icon {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+    
+    .step.success .step-icon {
+      background: #10b981;
+      color: white;
+    }
+    
+    .step.error .step-icon {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .step-name {
+      flex: 1;
+      font-weight: 500;
+    }
+    
+    .step-duration {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    
+    /* Response */
+    .response-content {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 15px;
+      border-radius: 6px;
+      font-family: 'Monaco', 'Consolas', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    
+    .response-placeholder {
+      color: #64748b;
+      font-style: italic;
+    }
+    
+    /* Error */
+    .error-message {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      padding: 12px;
+      border-radius: 6px;
+    }
+    
+    /* Connection Status */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+    
+    .status.disconnected {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    
+    .status.connecting {
+      background: #fef3c7;
+      color: #d97706;
+    }
+    
+    .status.connected {
+      background: #d1fae5;
+      color: #059669;
+    }
+    
+    .status.error {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    
+    .note {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #92400e;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>ModelRiver Client Demo</h1>
+  
+  <div class="note">
+    <strong>Note:</strong> This demo requires a backend endpoint that returns <code>channel_id</code> and <code>websocket_url</code> from the ModelRiver <code>/api/v1/ai/async</code> API.
+    Configure your backend URL below.
+  </div>
+  
+  <!-- Configuration -->
+  <div class="card">
+    <h2>Configuration</h2>
+    <div class="form-group">
+      <label for="backendUrl">Backend Endpoint URL</label>
+      <input type="text" id="backendUrl" value="http://localhost:4000/api/v1/ai/async" placeholder="http://localhost:4000/api/v1/ai/async">
+    </div>
+    <div class="form-group">
+      <label for="workflow">Workflow Name</label>
+      <input type="text" id="workflow" placeholder="my-workflow" />
+    </div>
+    <div class="form-group">
+      <label for="message">Message</label>
+      <textarea id="message" placeholder="Hello, how are you?">Hello from ModelRiver!</textarea>
+    </div>
+    <button id="sendBtn">Send AI Request</button>
+  </div>
+  
+  <!-- Connection Status -->
+  <div class="card">
+    <h2>Connection Status</h2>
+    <div id="status" class="status disconnected">
+      <span class="status-dot"></span>
+      <span id="statusText">Disconnected</span>
+    </div>
+  </div>
+  
+  <!-- Workflow Steps -->
+  <div class="card">
+    <h2>Workflow Steps</h2>
+    <div id="steps" class="steps">
+      <p class="response-placeholder">Steps will appear here after sending a request...</p>
+    </div>
+  </div>
+  
+  <!-- Response -->
+  <div class="card">
+    <h2>AI Response</h2>
+    <div id="response" class="response-content">
+      <span class="response-placeholder">Response will appear here...</span>
+    </div>
+  </div>
+  
+  <!-- Error -->
+  <div id="errorContainer" class="card" style="display: none;">
+    <h2>Error</h2>
+    <div id="error" class="error-message"></div>
+  </div>
+
+  <script>
+    // ============================================
+    // ModelRiver Client Demo
+    // ============================================
+    
+    // Initialize the ModelRiver client
+    const client = new ModelRiver.ModelRiverClient({
+      baseUrl: 'ws://localhost:4000/socket',
+      // HTTP base URL for calling /api/v1/ai/reconnect on your backend
+      apiBaseUrl: 'http://localhost:4000',
+      debug: true,  // Enable debug logging
+      persist: true // Enable localStorage persistence
+    });
+    
+    // DOM Elements
+    const sendBtn = document.getElementById('sendBtn');
+    const backendUrlInput = document.getElementById('backendUrl');
+    const workflowInput = document.getElementById('workflow');
+    const messageInput = document.getElementById('message');
+    const statusEl = document.getElementById('status');
+    const statusTextEl = document.getElementById('statusText');
+    const stepsEl = document.getElementById('steps');
+    const responseEl = document.getElementById('response');
+    const errorContainer = document.getElementById('errorContainer');
+    const errorEl = document.getElementById('error');
+
+    // IMPORTANT: This hard-coded API key is for local/demo use ONLY.
+    // In a real app, NEVER expose your ModelRiver API key in frontend code.
+    // Instead, your backend should call /api/v1/ai/async and /api/v1/ai/reconnect
+    // and the browser should only talk to YOUR backend, not directly with the key.
+    const apiKey = MR_API_KEY;
+    
+    // ============================================
+    // Event Listeners for ModelRiver Client
+    // ============================================
+    
+    // Connection state changes
+    client.on('connecting', () => {
+      updateStatus('connecting', 'Connecting...');
+      sendBtn.disabled = true;
+    });
+    
+    client.on('connected', () => {
+      updateStatus('connected', 'Connected');
+    });
+    
+    client.on('disconnected', (reason) => {
+      updateStatus('disconnected', 'Disconnected');
+      sendBtn.disabled = false;
+    });
+    
+    client.on('channel_joined', () => {
+      console.log('Channel joined successfully');
+    });
+    
+    // Workflow step updates
+    client.on('step', (step) => {
+      console.log('Step updated:', step);
+      renderSteps(client.getState().steps);
+    });
+    
+    // AI Response received
+    client.on('response', (data) => {
+      console.log('Response received:', data);
+      renderResponse(data);
+      sendBtn.disabled = false;
+    });
+    
+    // Error handling
+    client.on('error', (error) => {
+      console.error('Error:', error);
+      showError(typeof error === 'string' ? error : error.message);
+      updateStatus('error', 'Error');
+      sendBtn.disabled = false;
+    });
+    
+    client.on('channel_error', (reason) => {
+      console.error('Channel error:', reason);
+      showError(`Channel error: ${reason}`);
+    });
+    
+    // ============================================
+    // UI Functions
+    // ============================================
+    
+    function updateStatus(state, text) {
+      statusEl.className = `status ${state}`;
+      statusTextEl.textContent = text;
+    }
+    
+    function renderSteps(steps) {
+      if (!steps || steps.length === 0) {
+        stepsEl.innerHTML = '<p class="response-placeholder">Steps will appear here after sending a request...</p>';
+        return;
+      }
+      
+      stepsEl.innerHTML = steps.map(step => `
+        <div class="step ${step.status}">
+          <div class="step-icon">
+            ${step.status === 'success' ? '✓' : step.status === 'error' ? '✗' : '○'}
+          </div>
+          <span class="step-name">${step.name}</span>
+          ${step.duration ? `<span class="step-duration">${step.duration}ms</span>` : ''}
+        </div>
+      `).join('');
+    }
+    
+    function renderResponse(data) {
+      if (!data) {
+        responseEl.innerHTML = '<span class="response-placeholder">Response will appear here...</span>';
+        return;
+      }
+      
+      // Format the response nicely
+      const formatted = JSON.stringify(data, null, 2);
+      responseEl.textContent = formatted;
+    }
+    
+    function showError(message) {
+      errorContainer.style.display = 'block';
+      errorEl.textContent = message;
+    }
+    
+    function hideError() {
+      errorContainer.style.display = 'none';
+      errorEl.textContent = '';
+    }
+    
+    function resetUI() {
+      hideError();
+      stepsEl.innerHTML = '<p class="response-placeholder">Steps will appear here after sending a request...</p>';
+      responseEl.innerHTML = '<span class="response-placeholder">Response will appear here...</span>';
+    }
+    
+    // ============================================
+    // Send AI Request
+    // ============================================
+    
+    sendBtn.addEventListener('click', async () => {
+      const backendUrl = backendUrlInput.value.trim();
+      const workflow = workflowInput.value.trim();
+      const message = messageInput.value.trim();
+      
+      if (!backendUrl) {
+        showError('Please enter a backend URL');
+        return;
+      }
+      
+      if (!apiKey) {
+        showError('Please enter an API key');
+        return;
+      }
+      
+      // Reset UI
+      resetUI();
+      sendBtn.disabled = true;
+      updateStatus('connecting', 'Sending request...');
+      
+      try {
+        // Step 1: Call your backend endpoint to get channel_id
+        console.log('Calling backend:', backendUrl);
+        
+        const requestBody = {
+          messages: [
+            { role: 'user', content: message || 'Hello!' }
+          ]
+        };
+        
+        if (workflow) {
+          requestBody.workflow = workflow;
+        }
+        
+        // IMPORTANT: For production, this call (and the API key) must live in your backend.
+        // The browser should call YOUR backend, and your backend should call
+        // ModelRiver's /api/v1/ai/async with the API key. Never ship API keys to the frontend.
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify(requestBody)
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log('Backend response:', data);
+        
+        // Step 2: Extract channel_id, ws_token, and websocket_url from response
+        const { channel_id, ws_token, websocket_url, websocket_channel } = data;
+        
+        if (!channel_id) {
+          throw new Error('No channel_id in response. Make sure your backend returns channel_id from /api/v1/ai/async');
+        }
+        
+        if (!ws_token) {
+          throw new Error('No ws_token in response. WebSocket authentication requires a token from /api/v1/ai/async');
+        }
+        
+        // Step 3: Connect to ModelRiver WebSocket using channelId and wsToken
+        console.log('Connecting with channel_id:', channel_id);
+        
+        client.connect({
+          channelId: channel_id,
+          wsToken: ws_token,
+          websocketUrl: websocket_url,
+          websocketChannel: websocket_channel,
+          persist: true,
+        });
+        
+      } catch (error) {
+        console.error('Request failed:', error);
+        showError(error.message);
+        updateStatus('error', 'Error');
+        sendBtn.disabled = false;
+      }
+    });
+    
+    // ============================================
+    // Initialize
+    // ============================================
+    
+    // Helper to build the reconnect URL from the async endpoint URL.
+    // Assumes your backend async URL ends with /ai/async and the reconnect
+    // endpoint is available at /ai/reconnect.
+    function buildReconnectUrl(backendUrl) {
+      try {
+        const url = new URL(backendUrl);
+        url.pathname = url.pathname.replace(/\/ai\/async$/, '/ai/reconnect');
+        return url.toString();
+      } catch {
+        return backendUrl.replace('/ai/async', '/ai/reconnect');
+      }
+    }
+
+    // Attempt to reconnect to a pending async request using the backend
+    // /api/v1/ai/reconnect endpoint.
+    async function reconnectPendingRequest() {
+      const backendUrl = backendUrlInput.value.trim();
+      if (!backendUrl || !apiKey) return;
+
+      const stored = localStorage.getItem('modelriver_active_request');
+      if (!stored) return;
+
+      let channelId;
+      try {
+        const parsed = JSON.parse(stored);
+        channelId = parsed.channelId;
+      } catch {
+        return;
+      }
+
+      const reconnectUrl = buildReconnectUrl(backendUrl);
+
+      try {
+        // IMPORTANT: For production, this reconnect call must be made from your backend.
+        // The browser should NOT send API keys. Instead, have your backend call
+        // ModelRiver's /api/v1/ai/reconnect with the API key and return only
+        // the channel + websocket details to the frontend.
+        const response = await fetch(reconnectUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({ channel_id: channelId }),
+        });
+
+        if (!response.ok) {
+          console.error('Backend reconnect failed with status', response.status);
+          return;
+        }
+
+        const data = await response.json();
+        const { channel_id, ws_token, websocket_url, websocket_channel } = data;
+
+        if (!channel_id || !ws_token) {
+          console.error('Reconnect response missing channel_id or ws_token', data);
+          return;
+        }
+
+        console.log('Reconnecting with fresh token for channel_id:', channel_id);
+
+        client.connect({
+          channelId: channel_id,
+          wsToken: ws_token,
+          websocketUrl: websocket_url,
+          websocketChannel: websocket_channel,
+          persist: true,
+        });
+      } catch (err) {
+        console.error('Backend reconnection failed', err);
+      }
+    }
+
+    // Check for pending request on page load (persistence)
+    // Use the backend reconnect flow so that a fresh ws_token is obtained
+    // from /api/v1/ai/reconnect instead of reusing a stale token.
+    if (client.hasPendingRequest()) {
+      console.log('Found pending request, attempting backend reconnection...');
+      reconnectPendingRequest();
+    }
+    
+    console.log('ModelRiver Client Demo initialized');
+    console.log('Client version:', ModelRiver);
+  </script>
+</body>
+</html>
